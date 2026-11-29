@@ -239,7 +239,7 @@ images:
     container_name: api
     repository: registry.example.com/demo/api
     tag: RE_2026.10.03.01
-    digest: sha256:0123456789abcdef...
+    digest: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 `}},
 				shell: `kube-build-app build -e dev -R environments --output-dir deploy/dev \
   --release-manifest release.yml --image-policy strict`,
@@ -249,6 +249,39 @@ images:
 				description: "The selector is app/container; a direct override has priority over the release manifest.",
 				shell: `kube-build-app build -e dev -R environments --output-dir deploy/dev \
   --image api/api=registry.example.com/demo/api:hotfix`,
+			},
+		},
+	},
+	{
+		name:        "Configured release sources",
+		description: "Use a Git tag or an Artifactory checksum to select the release manifest. Build evidence records the exact manifest and its source.",
+		examples: []cliExample{
+			{
+				title:       "Build from a Git tag",
+				description: "Use an existing checkout with tag release/RE_2026.10.03.01 and file releases/RE_2026.10.03.01.yaml. Choose a new evidence directory outside the inputs and output.",
+				files: []exampleFile{{name: "release-git.yaml", format: "YAML", content: `artifact_source:
+  storage: git
+  repository: ./image-releases
+  tag: 'release/{release_id}'
+  path: 'releases/{release_id}.yaml'
+`}},
+				shell: `kube-build-app build -e dev -R environments --output-dir deploy/dev \
+  --release-source-config release-git.yaml --release-id RE_2026.10.03.01 \
+  --image-policy strict --evidence-dir evidence/git-dev`,
+			},
+			{
+				title:       "Build from Artifactory",
+				description: "Set RELEASE_MANIFEST_SHA256 to the expected SHA-256 of the published manifest. Store the reader token in the file referenced by token_file.",
+				files: []exampleFile{{name: "release-artifactory.yaml", format: "YAML", content: `artifact_source:
+  storage: artifactory
+  base_url: https://artifacts.example.invalid/artifactory/image-releases
+  path: 'releases/{release_id}.yaml'
+  token_file: ./credentials/release-reader.token
+`}},
+				shell: `kube-build-app build -e dev -R environments --output-dir deploy/dev \
+  --release-source-config release-artifactory.yaml --release-id RE_2026.10.03.01 \
+  --release-source-sha256 "$RELEASE_MANIFEST_SHA256" --image-policy strict \
+  --evidence-dir evidence/artifactory-dev`,
 			},
 		},
 	},
@@ -266,6 +299,31 @@ images:
 				title: "Render kube-deploy-sync metadata",
 				shell: `kube-build-app build -e dev -R environments --output-dir deploy/dev \
   --sync-metadata-profile kube-deploy-sync --sync-set dev`,
+			},
+			{
+				title:       "Name the release context ConfigMap",
+				description: "The default name is release-context. Set release_context_name in the environment defaults. Use --release-context-name to override it for a single build.",
+				files: []exampleFile{{name: "environments/dev/apps/_defaults.yml (fragment)", format: "YAML", content: `release_context_name: release-context-dev
+`}},
+				shell: `kube-build-app build -e dev -R environments --output-dir deploy/preview \
+  --release-manifest release.yml --release-context-name release-context-preview`,
+			},
+			{
+				title:       "Disable release context",
+				description: "Use --no-release-context-configmap alone for an existing ConfigMap. Use --no-release-context-env alone to generate the ConfigMap without injecting references. Combine both to disable release context and render into a fresh directory to avoid retaining a previously generated ConfigMap.",
+				shell: `kube-build-app build -e dev -R environments --output-dir deploy/without-release-context \
+  --release-manifest release.yml --no-release-context-configmap --no-release-context-env`,
+			},
+			{
+				title:       "Prepare a deployment ZIP",
+				description: "Put release.yml in ./releases. In the web UI, complete a build, select Deployment package → Prepare package, then review and download the ZIP or save it to the configured directory.",
+				files: []exampleFile{{name: "builder.yaml", format: "YAML", content: `package_output:
+  storage: directory
+  directory: ./handoff
+  path: 'packages/{environment}/{release_id}/{build_id}.zip'
+`}},
+				shell: `kube-build-app serve --root environments --releases-root releases \
+  --work-dir builder-work --config builder.yaml`,
 			},
 			{
 				title:       "Change the output namespace",

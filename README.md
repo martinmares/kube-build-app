@@ -233,7 +233,8 @@ kube-build-app completion zsh
 Run `kube-build-app examples` for a self-contained English guide with runnable
 commands and clearly marked JSON/YAML input files. It covers a first build,
 inspection, defaults and references, app ports and probes, variable sources,
-external resource policies, release images, sync metadata, scaffolding, and
+external resource policies, release images, release context, configured release
+sources with build evidence, sync metadata, deployment ZIPs, scaffolding, and
 importing an existing Deployment.
 
 Terminal output uses color when available; redirected output is plain text.

@@ -1720,7 +1720,7 @@ func TestReleaseContextPatchChangesOnlyAffectedPodTemplate(t *testing.T) {
 	devDeployment := loadYAML(t, filepath.Join(devTarget, "deployments", "worker-deployment.yml"))
 	oldDeployment := loadYAML(t, filepath.Join(oldTarget, "deployments", "worker-deployment.yml"))
 	if !reflect.DeepEqual(devDeployment["spec"].(map[string]any)["template"], oldDeployment["spec"].(map[string]any)["template"]) {
-		t.Fatal("first customer release ID changed worker Pod template")
+		t.Fatal("first release ID changed worker Pod template")
 	}
 	contextPath := filepath.Join(devTarget, "assets", "shared", "release-context.yml")
 	before, err := os.ReadFile(contextPath)

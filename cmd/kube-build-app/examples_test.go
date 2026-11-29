@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -24,12 +25,19 @@ func TestExamplesCommandOutput(t *testing.T) {
 		"## START HERE",
 		"## DEFAULTS AND REFERENCES",
 		"## RELEASE IMAGES",
+		"## CONFIGURED RELEASE SOURCES",
 		"## DEPLOYMENT OUTPUT",
 		"FILE environments/dev/apps/_defaults.yml (YAML)",
 		"sidecar_ref_names: [metrics]",
 		"SHELL",
 		"kube-build-app build -e dev -R environments -P resources --output-dir deploy/dev",
 		"--sync-metadata-profile argocd --sync-set prod",
+		"release_context_name: release-context-dev",
+		"--no-release-context-configmap --no-release-context-env",
+		"--release-source-config release-git.yaml",
+		"--release-source-config release-artifactory.yaml",
+		"--evidence-dir evidence/git-dev",
+		"--work-dir builder-work --config builder.yaml",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("examples output missing %q", want)
@@ -94,7 +102,7 @@ func TestExamplesBuildInputs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(deployment), "image: registry.example.com/demo/api@sha256:0123456789abcdef...") {
+	if !regexp.MustCompile(`(?m)^\s*image: registry\.example\.com/demo/api@sha256:[0-9a-f]{64}$`).Match(deployment) {
 		t.Fatalf("release example did not render a digest image reference:\n%s", deployment)
 	}
 
